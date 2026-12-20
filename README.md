@@ -120,6 +120,9 @@ npm run build:unpack
 
 该算法主要用于课程实验与对比，**默认不开启**，也不声称优于 FFmpeg 基线。自研实现、参数、评测数据和结果见 [docs/denoise.md](docs/denoise.md) 与 [docs/eval-data.md](docs/eval-data.md)。
 
+识别页面默认选择 `turbo`（`ggml-large-v3-turbo.bin`，约 1.6 GB）以提高课堂演示/日常使用的
+中文准确率；`docs/denoise.md` 中的 120 次对比实验为了控制变量固定使用 `base`。
+
 ### 测试与评测
 
 ```bash

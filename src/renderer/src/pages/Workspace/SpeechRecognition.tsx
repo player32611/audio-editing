@@ -204,7 +204,7 @@ export default function SpeechRecognition(): ReactNode {
         <Form.Item<FieldType>
           name="model"
           label="识别模型"
-          initialValue="medium"
+          initialValue="turbo"
           tooltip="越大的模型识别精度更高，但识别时间更长，内存更大"
         >
           <Radio.Group>
