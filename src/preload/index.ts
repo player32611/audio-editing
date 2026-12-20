@@ -11,6 +11,7 @@ import type {
   WhisperDownloadProgress,
   WhisperModelType,
   AudioRecognizeOptions,
+  VideoSubtitleOptions,
   WorkHistoryInsert,
   WorkHistoryTable,
   WorkListItem,
@@ -96,6 +97,11 @@ const whisper = {
   stopRecognize: () => ipcRenderer.invoke('whisper:stopRecognize')
 }
 
+const videoSubtitle = {
+  process: (options: VideoSubtitleOptions, id?: number) =>
+    ipcRenderer.invoke('videoSubtitle:process', options, id)
+}
+
 const database = {
   selectAll: (database: Database) => ipcRenderer.invoke('database:selectAll', database),
   selectStatus: (name: WorkStatus) => ipcRenderer.invoke('database:selectStatus', name),
@@ -143,6 +149,7 @@ if (process.contextIsolated) {
     contextBridge.exposeInMainWorld('path', path)
     contextBridge.exposeInMainWorld('ffmpeg', ffmpeg)
     contextBridge.exposeInMainWorld('whisper', whisper)
+    contextBridge.exposeInMainWorld('videoSubtitle', videoSubtitle)
     contextBridge.exposeInMainWorld('database', database)
     contextBridge.exposeInMainWorld('work', work)
   } catch (error) {
@@ -155,6 +162,7 @@ if (process.contextIsolated) {
   window.path = path
   window.ffmpeg = ffmpeg
   window.whisper = whisper
+  window.videoSubtitle = videoSubtitle
   window.database = database
   window.work = work
 }

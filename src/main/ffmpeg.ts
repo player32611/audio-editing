@@ -37,8 +37,12 @@ export const setupFfmpeg = (): void => {
   process.env.PATH = [...binDirs, process.env.PATH ?? ''].join(delimiter)
 }
 
-export const cutAudio = (options: CutAudioOptions, id?: number): Promise<void> => {
-  return new Promise<void>((reslove, reject) => {
+export const cutAudio = (
+  options: CutAudioOptions,
+  id?: number,
+  onProgress?: (percent: number) => void
+): Promise<void> => {
+  return new Promise<void>((resolve, reject) => {
     const work = Ffmpeg(options.inputAudio)
 
     if (options.audioExtension)
@@ -48,6 +52,7 @@ export const cutAudio = (options: CutAudioOptions, id?: number): Promise<void> =
     if (options.audioBitrate) work.audioBitrate(options.audioBitrate)
     if (options.audioFrequency) work.audioFrequency(options.audioFrequency)
     if (options.audioQuality) work.audioQuality(options.audioQuality)
+    if (options.audioFilters?.length) work.audioFilters(options.audioFilters)
     if (options.startTime && options.duration)
       work.setStartTime(options.startTime).duration(options.duration)
 
@@ -56,7 +61,7 @@ export const cutAudio = (options: CutAudioOptions, id?: number): Promise<void> =
         reject(err)
       })
       .on('end', () => {
-        reslove()
+        resolve()
       })
 
     if (id) {
@@ -65,10 +70,84 @@ export const cutAudio = (options: CutAudioOptions, id?: number): Promise<void> =
           setInstanceList(id, work)
         })
         .on('progress', (progress) => {
-          setWorkList(id, { progress: progress.percent })
+          const percent = progress.percent ?? 0
+          if (onProgress) onProgress(percent)
+          else setWorkList(id, { progress: percent })
         })
     }
     work.save(options.outputAudio)
+  })
+}
+
+export interface MuxSubtitleOptions {
+  inputVideo: string
+  inputSubtitle: string
+  outputVideo: string
+  /** mp4 使用 mov_text，mkv 使用 srt */
+  container: 'mp4' | 'mkv'
+}
+
+/**
+ * 把 SRT 作为软字幕轨封装进视频容器。
+ *
+ * 视频/音频流使用 copy，不重新编码；MP4 需要把字幕转换成 mov_text，MKV 直接写 srt。
+ * 旧的字幕/附件轨不保留，只保留第一视频轨、全部音频轨和新字幕轨，避免陌生容器里的
+ * 字幕编码导致封装失败。
+ */
+export const muxSubtitle = (
+  options: MuxSubtitleOptions,
+  id?: number,
+  onProgress?: (percent: number) => void
+): Promise<void> => {
+  return new Promise<void>((resolve, reject) => {
+    const subtitleCodec = options.container === 'mp4' ? 'mov_text' : 'srt'
+    const outputOptions = [
+      '-map',
+      '0:v:0?',
+      '-map',
+      '0:a?',
+      '-map',
+      '1:0',
+      '-c:v',
+      'copy',
+      '-c:a',
+      'copy',
+      '-c:s',
+      subtitleCodec,
+      '-metadata:s:s:0',
+      'language=chi',
+      '-disposition:s:0',
+      'default'
+    ]
+
+    if (options.container === 'mp4') outputOptions.push('-movflags', '+faststart')
+
+    const work = Ffmpeg(options.inputVideo).input(options.inputSubtitle)
+
+    work
+      .outputOptions(...outputOptions)
+      .on('error', (err) => {
+        reject(err)
+      })
+      .on('end', () => {
+        if (onProgress) onProgress(100)
+        else if (id) setWorkList(id, { progress: 100 })
+        resolve()
+      })
+
+    if (id) {
+      work
+        .on('start', () => {
+          setInstanceList(id, work)
+        })
+        .on('progress', (progress) => {
+          const percent = progress.percent ?? 0
+          if (onProgress) onProgress(percent)
+          else setWorkList(id, { progress: percent })
+        })
+    }
+
+    work.save(options.outputVideo)
   })
 }
 

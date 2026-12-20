@@ -6,7 +6,9 @@ import {
   WHISPER_MODEL_TYPE,
   WHISPER_MODEL_OUTPUT_EXTENSION,
   AUDIO_CODEC,
-  WHSIPER_STREAM_MODE
+  WHSIPER_STREAM_MODE,
+  DENOISE_MODE,
+  VIDEO_SUBTITLE_CONTAINER
 } from './constants'
 
 export type Theme = 'dark' | 'light' | 'system'
@@ -30,11 +32,16 @@ export type WhisperModelOutputExtension =
 
 export type WhisperStreamMode = (typeof WHSIPER_STREAM_MODE)[keyof typeof WHSIPER_STREAM_MODE]
 
+export type DenoiseMode = (typeof DENOISE_MODE)[keyof typeof DENOISE_MODE]
+
+export type VideoSubtitleContainer =
+  (typeof VIDEO_SUBTITLE_CONTAINER)[keyof typeof VIDEO_SUBTITLE_CONTAINER]
+
 export type Database = 'status' | 'type' | 'work_history'
 
 export type WorkStatus = '待处理' | '处理中' | '已完成' | '已中断'
 
-export type WorkType = '音频编辑' | '音频提取' | '音频裁剪' | '语音识别' | '实时识别'
+export type WorkType = '音频编辑' | '音频提取' | '音频裁剪' | '语音识别' | '实时识别' | '视频字幕'
 
 export interface GPUDeviceInfo {
   active: boolean
@@ -125,6 +132,7 @@ export interface CutAudioOptions {
   audioBitrate?: number
   audioFrequency?: number
   audioQuality?: number
+  audioFilters?: string[]
   startTime?: number
   duration?: number
 }
@@ -145,6 +153,22 @@ export interface AudioRecognizeOptions {
   translate: boolean
   CPUthreads: number
   useGPU: boolean
+  denoiseMode?: DenoiseMode
+}
+
+export interface VideoSubtitleOptions {
+  inputVideo: string
+  outputVideo: string
+  outputSubtitle: string
+  container: VideoSubtitleContainer
+  keepSubtitle: boolean
+  language: Language
+  model: WhisperModelType
+  prompt: string
+  translate: boolean
+  CPUthreads: number
+  useGPU: boolean
+  denoiseMode: DenoiseMode
 }
 
 export interface WhisperDownloadProgress {

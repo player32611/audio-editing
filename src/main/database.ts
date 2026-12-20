@@ -77,6 +77,10 @@ const createTable = (): void => {
     SELECT '实时识别'
     WHERE NOT EXISTS (SELECT 1 FROM type WHERE name = '实时识别');
 
+    INSERT INTO type (name)
+    SELECT '视频字幕'
+    WHERE NOT EXISTS (SELECT 1 FROM type WHERE name = '视频字幕');
+
 
     INSERT INTO status (name)
     SELECT '待处理'

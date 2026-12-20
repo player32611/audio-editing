@@ -12,6 +12,7 @@ export function RealtimeWave({ isRecording }: RealtimeWaveParams): ReactNode {
   const streamRef = useRef<MediaStream | null>(null)
   const contentRef = useRef<AudioContext | null>(null)
   const analyserRef = useRef<AnalyserNode | null>(null)
+  const onUpdateRef = useRef<() => void>(() => undefined)
   const { message } = App.useApp()
 
   const onUpdate = useCallback((): void => {
@@ -40,8 +41,12 @@ export function RealtimeWave({ isRecording }: RealtimeWaveParams): ReactNode {
       ctx.fillRect(i * (barWidth + gap), height - barHeight, barWidth, barHeight)
     }
 
-    animationId.current = requestAnimationFrame(onUpdate)
+    animationId.current = requestAnimationFrame(() => onUpdateRef.current())
   }, [])
+
+  useEffect(() => {
+    onUpdateRef.current = onUpdate
+  }, [onUpdate])
 
   const onStart = useCallback(async () => {
     await navigator.mediaDevices

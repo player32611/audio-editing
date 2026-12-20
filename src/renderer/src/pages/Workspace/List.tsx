@@ -17,7 +17,8 @@ import {
   FontColorsOutlined,
   PlusOutlined,
   ScissorOutlined,
-  ImportOutlined
+  ImportOutlined,
+  VideoCameraOutlined
 } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useNavigate } from 'react-router'
@@ -300,6 +301,14 @@ export default function List(): ReactNode {
             color: 'blue'
           }}
           onClick={() => navigate('/workspace/speechRecognition')}
+        />
+        <FloatButton
+          icon={<VideoCameraOutlined />}
+          tooltip={{
+            title: '视频字幕',
+            color: 'blue'
+          }}
+          onClick={() => navigate('/workspace/videoSubtitle')}
         />
         <FloatButton
           icon={<AudioOutlined />}
