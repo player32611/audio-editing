@@ -11,8 +11,8 @@
 重新生成：
 
 ```bash
-npm run evaluate:denoise -- --split=test --backend=gpu --out=test-eval
+npm run evaluate:denoise -- --split=test --backend=gpu --model=turbo --out=test-eval
 ```
 
-本机结果使用 Whisper `base` 和 Vulkan GPU 运行；不同显卡、CPU 或 Whisper 构建可能得到不同耗时，
+本机结果使用 Whisper `large-v3-turbo` 和 Vulkan GPU 运行；不同显卡、CPU 或 Whisper 构建可能得到不同耗时，
 CER 会随模型、线程和舍入差异有轻微波动。

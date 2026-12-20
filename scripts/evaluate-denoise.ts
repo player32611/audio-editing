@@ -82,6 +82,7 @@ const CLEAN_DIR = join(OUTPUT_ROOT, 'clean-pcm16')
 interface CliOptions {
   split: 'dev' | 'test' | 'all'
   asr: boolean
+  model: 'base' | 'turbo'
   backend: 'gpu' | 'cpu'
   systems: string[]
   overSubtraction: number
@@ -103,6 +104,7 @@ const parseArgs = (): CliOptions => {
   return {
     split: (values.get('split') as CliOptions['split']) ?? 'all',
     asr: values.get('asr') !== 'false',
+    model: (values.get('model') as CliOptions['model']) ?? 'turbo',
     backend: (values.get('backend') as CliOptions['backend']) ?? 'gpu',
     systems: (values.get('systems') ?? 'none,ffmpeg,custom').split(',').filter(Boolean),
     overSubtraction: Number(values.get('alpha') ?? '1.2'),
@@ -115,16 +117,27 @@ const parseArgs = (): CliOptions => {
   }
 }
 
-const findWhisperModel = (): string => {
+const WHISPER_MODEL_FILES: Record<CliOptions['model'], string> = {
+  base: 'ggml-base.bin',
+  turbo: 'ggml-large-v3-turbo.bin'
+}
+
+const findWhisperModel = (model: CliOptions['model']): string => {
   if (process.env.WHISPER_MODEL_PATH) return process.env.WHISPER_MODEL_PATH
 
   const appData = process.env.APPDATA
   if (appData) {
-    const windowsPath = join(appData, 'audio-editing', 'models', 'whisper', 'ggml-base.bin')
+    const windowsPath = join(
+      appData,
+      'audio-editing',
+      'models',
+      'whisper',
+      WHISPER_MODEL_FILES[model]
+    )
     if (existsSync(windowsPath)) return windowsPath
   }
 
-  throw new Error('未找到 Whisper 模型，请设置 WHISPER_MODEL_PATH')
+  throw new Error(`未找到 Whisper ${model} 模型，请设置 WHISPER_MODEL_PATH`)
 }
 
 const createPrng = (seed: number): (() => number) => {
@@ -399,7 +412,7 @@ const main = async (): Promise<void> => {
 
   if (clips.length === 0) throw new Error(`没有匹配的评测语音：${options.split}`)
 
-  const modelPath = options.asr ? findWhisperModel() : ''
+  const modelPath = options.asr ? findWhisperModel(options.model) : ''
   const whisperBinary = join(
     process.cwd(),
     'resources',
@@ -627,7 +640,7 @@ const main = async (): Promise<void> => {
     `- 语音来源：Google FLEURS cmn_hans_cn test，CC BY 4.0`,
     `- 数据划分：${options.split}`,
     `- 自研参数：alpha=${options.overSubtraction}, minAlpha=${options.minOverSubtraction}, floor=${options.spectralFloor}, freq=${options.frequencySmoothing}, temporal=${options.temporalSmoothing}, bypass=${options.bypassSnrDb}`,
-    `- ASR 模型：Whisper base（ggml-base.bin）`,
+    `- ASR 模型：Whisper ${options.model}（${WHISPER_MODEL_FILES[options.model]}）`,
     `- ASR 后端：${options.backend}`,
     `- 运行时间单位：ms`,
     '',

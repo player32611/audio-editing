@@ -118,10 +118,9 @@ npm run build:unpack
 - `custom`：纯 TypeScript 实现的自适应谱减，包括 STFT、噪声功率谱估计、按帧自适应过减因子、频谱下限、时间/频率平滑和逆 STFT；
 - 当估计信噪比不低于 20 dB 时，自研算法自动跳过降噪，避免损伤干净录音。
 
-该算法主要用于课程实验与对比，**默认不开启**，也不声称优于 FFmpeg 基线。自研实现、参数、评测数据和结果见 [docs/denoise.md](docs/denoise.md) 与 [docs/eval-data.md](docs/eval-data.md)。
+该算法主要用于课程实验与对比，**默认不开启**，也不声称在所有条件下优于 FFmpeg 基线。自研实现、参数、评测数据和结果见 [docs/denoise.md](docs/denoise.md) 与 [docs/eval-data.md](docs/eval-data.md)。
 
-识别页面默认选择 `turbo`（`ggml-large-v3-turbo.bin`，约 1.6 GB）以提高课堂演示/日常使用的
-中文准确率；`docs/denoise.md` 中的 120 次对比实验为了控制变量固定使用 `base`。
+识别页面默认选择 `turbo`（`ggml-large-v3-turbo.bin`，约 1.6 GB）；`docs/denoise.md` 中的 120 次对比实验也使用同一 `turbo` 模型。
 
 ### 测试与评测
 
@@ -135,7 +134,7 @@ npm run evaluate:denoise  # 运行本地评测脚本（需要先准备 eval-data
 
 ```powershell
 $env:RUN_VIDEO_INTEGRATION = '1'
-$env:WHISPER_MODEL_PATH = 'C:\path\to\ggml-base.bin'
+$env:WHISPER_MODEL_PATH = 'C:\path\to\ggml-large-v3-turbo.bin'
 npm test -- tests/video-pipeline.integration.test.ts
 ```
 
