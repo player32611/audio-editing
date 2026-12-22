@@ -171,3 +171,4 @@ export const sendMessage = (channel: string, ...args: unknown[]): void => {
 // 你也可以把它们放在不同的文件里，然后在这里引入。
 import './api'
 import './whisper'
+import './videoSubtitle'

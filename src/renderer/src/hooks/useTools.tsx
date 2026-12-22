@@ -4,8 +4,10 @@ import { useCallback, useRef } from 'react'
 import type {
   AudioFileExtension,
   AudioTag,
+  DenoiseMode,
   Language,
   StartRecognizeOptions,
+  VideoSubtitleOptions,
   WhisperModelType,
   WhisperModelOutputExtension
 } from '../../../shared/type'
@@ -23,6 +25,7 @@ interface useToolsData {
   cutAudio: (params: CutAudioParams) => Promise<void>
   setAudioTags: (params: SetAudioTagsParams) => Promise<void>
   speechRecognize: (params: SpeechRecognizeParams) => Promise<void>
+  videoSubtitle: (params: VideoSubtitleOptions) => Promise<void>
   importModel: (params: ImportModelParams) => Promise<void>
   startRecognize: (params: StartRecognizeParams) => Promise<void>
   stopRecognize: () => Promise<void>
@@ -73,6 +76,7 @@ interface SpeechRecognizeParams {
   translate: boolean
   CPUthreads: number
   useGPU: boolean
+  denoiseMode: DenoiseMode
 }
 
 interface ImportModelParams {
@@ -410,6 +414,52 @@ export function useTools(): useToolsData {
     [checkPath, downloadModel, onBegin, onSuccess, onError]
   )
 
+  const videoSubtitle = useCallback(
+    async (params: VideoSubtitleOptions) => {
+      let checked = await checkPath({
+        inputFile: params.inputVideo,
+        inputExtension: Object.values(VIDEO_FILE_EXTENSION),
+        outputFile: params.outputVideo
+      })
+      if (!checked) throw new Error('路径有误')
+
+      if (params.keepSubtitle && (await window.api.existsSync(params.outputSubtitle))) {
+        message.open({
+          key: KEY.MESSAGE,
+          type: 'error',
+          content: '已存在同名字幕文件，请修改输出文件名或关闭保留字幕文件',
+          duration: 3
+        })
+        throw new Error('字幕文件已存在')
+      }
+
+      checked = await downloadModel(params.model)
+      if (!checked) throw new Error('模型未下载')
+
+      const outputInfo = await window.api.parseFilePath(params.outputVideo)
+      const type = await window.database.selectType('视频字幕')
+      const workStatus = await window.database.selectStatus('处理中')
+      const id = await window.database.insertWorkHistory({
+        name: outputInfo.fullName,
+        time: new Date().toISOString(),
+        path: outputInfo.dir,
+        typeId: type,
+        statusId: workStatus
+      })
+
+      await onBegin(id)
+      window.videoSubtitle
+        .process(params, id)
+        .then(() => {
+          onSuccess(id, outputInfo.fullName)
+        })
+        .catch((err: Error) => {
+          onError(id, err)
+        })
+    },
+    [checkPath, downloadModel, message, onBegin, onSuccess, onError]
+  )
+
   const importModel = useCallback(
     async (params: ImportModelParams) => {
       const checked = await checkPath({
@@ -506,6 +556,7 @@ export function useTools(): useToolsData {
     cutAudio,
     setAudioTags,
     speechRecognize,
+    videoSubtitle,
     importModel,
     startRecognize,
     stopRecognize,

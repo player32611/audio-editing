@@ -9,6 +9,9 @@
     "format": "prettier --write .",
     "lint": "eslint --cache .",
     "fix": "eslint --fix",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "evaluate:denoise": "tsx scripts/evaluate-denoise.ts",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
@@ -57,7 +60,9 @@
     "prettier": "^3.7.4",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
-    "vite": "^7.2.6"
+    "vite": "^7.2.6",
+    "vitest": "^5.1.2"
   }
 }

@@ -17,9 +17,10 @@ import type {
   WhisperModelType,
   WorkListItem,
   StartRecognizeOptions,
-  GPUInfo
+  GPUInfo,
+  GetVoiceOptions,
+  VideoSubtitleOptions
 } from '../shared/type'
-import type { GetVoiceOptions } from '@sellmind/video-editor-core'
 import type { OpenDialogOptions } from 'electron'
 import type { FfprobeData, FfprobeStream } from 'fluent-ffmpeg'
 
@@ -76,6 +77,9 @@ declare global {
       onRecognize: (callback: (text: string) => void) => () => void
       startRecognize: (options: StartRecognizeOptions) => Promise<void>
       stopRecognize: () => Promise<void>
+    }
+    videoSubtitle: {
+      process: (options: VideoSubtitleOptions, id?: number) => Promise<void>
     }
     database: {
       selectAll: (database: Database) => Promise<StatusTable[]>

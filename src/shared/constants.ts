@@ -95,6 +95,20 @@ export const WHSIPER_STREAM_MODE = {
   VAD: '滑动窗口'
 } as const
 
+export const DENOISE_MODE = {
+  OFF: 'off',
+  FFMPEG: 'ffmpeg',
+  CUSTOM: 'custom'
+} as const
+
+export const VIDEO_SUBTITLE_CONTAINER = {
+  MP4: 'mp4',
+  MKV: 'mkv'
+} as const
+
+/** FFmpeg 降噪基线，评测脚本与主进程共用，避免参数漂移。 */
+export const FFMPEG_DENOISE_FILTERS = ['highpass=f=80', 'afftdn=nr=12:nf=-35:tn=1'] as const
+
 export const WHISPER_MODEL_EXTENSION = {
   BIN: 'bin'
 } as const

@@ -22,9 +22,12 @@ import {
   WHSIPER_STREAM_MODE,
   REGEX,
   WHISPER_STREAM_BLOCK_WORD,
-  WHISPER_MODEL_TYPE
+  WHISPER_MODEL_TYPE,
+  DENOISE_MODE,
+  FFMPEG_DENOISE_FILTERS
 } from '../shared/constants'
 import { cutAudio } from './ffmpeg'
+import { denoiseWavFile } from './audio/denoise'
 
 /** 当前进行中的 whisper-stream 进程（同一时刻只允许一个） */
 let streamProcess: ChildProcess | null = null
@@ -50,7 +53,7 @@ const ANSI_RE = /\x1b\[[0-9;]*[A-Za-z]/g
 
 /** 模型存放目录（默认缓存于用户数据目录，运行时按需下载） */
 export function getWhisperModelDir(): string {
-  return join(app.getPath('userData'), 'models', 'whisper')
+  return process.env.WHISPER_MODEL_DIR ?? join(app.getPath('userData'), 'models', 'whisper')
 }
 
 /** 指定模型的 GGML 文件绝对路径 */
@@ -326,40 +329,117 @@ ipcMain.handle('whisper:stopDownloadModel', () => {
   downloadController?.abort()
 })
 
+interface RecognitionProgressRange {
+  start: number
+  end: number
+}
+
+const DEFAULT_PROGRESS_RANGE: RecognitionProgressRange = { start: 0, end: 100 }
+
+const setRangeProgress = (
+  id: number | undefined,
+  range: RecognitionProgressRange,
+  localPercent: number
+): void => {
+  if (!id) return
+  const clamped = Math.max(0, Math.min(100, localPercent))
+  const progress = range.start + ((range.end - range.start) * clamped) / 100
+  setWorkList(id, { progress })
+}
+
+/**
+ * 提取 16 kHz 单声道 WAV、可选降噪，然后调用 whisper-cli 输出结果。
+ *
+ * 既供普通音频识别使用，也供视频字幕流程复用。progressRange 用于把整个识别流程
+ * 映射到外层任务的一个进度区间（例如视频字幕：识别占 0–80%，封装占 80–100%）。
+ */
+export async function recognizeAudio(
+  options: AudioRecognizeOptions,
+  id?: number,
+  progressRange: RecognitionProgressRange = DEFAULT_PROGRESS_RANGE
+): Promise<void> {
+  const binary = getWhisperBinaryPath(options.useGPU)
+  const model = getWhisperModelPath(options.model)
+
+  if (!existsSync(binary)) throw new Error(`whisper.cpp 二进制未找到：${binary}`)
+  if (!existsSync(model)) throw new Error(`识别模型尚未下载：${model}`)
+
+  const sessionId = randomUUID()
+  const extractedWav = join(tmpdir(), `whisper-${sessionId}-input.wav`)
+  const denoisedWav = join(tmpdir(), `whisper-${sessionId}-denoised.wav`)
+  const denoiseMode = options.denoiseMode ?? DENOISE_MODE.OFF
+
+  const wavOptions: CutAudioOptions = {
+    inputAudio: options.inputAudio,
+    outputAudio: extractedWav,
+    audioCodec: AUDIO_CODEC.PCM_S16LE,
+    audioExtension: 'wav',
+    audioFrequency: 16000,
+    audioChannels: 1
+  }
+
+  if (denoiseMode === DENOISE_MODE.FFMPEG) {
+    wavOptions.audioFilters = [...FFMPEG_DENOISE_FILTERS]
+  }
+
+  const extractionEnd =
+    denoiseMode === DENOISE_MODE.OFF ? 10 : denoiseMode === DENOISE_MODE.FFMPEG ? 30 : 10
+  const recognitionStart = denoiseMode === DENOISE_MODE.OFF ? 10 : 30
+
+  const setStageProgress = (stageStart: number, stageEnd: number, percent: number): void => {
+    const local = stageStart + ((stageEnd - stageStart) * percent) / 100
+    setRangeProgress(id, progressRange, local)
+  }
+
+  try {
+    await cutAudio(wavOptions, id, (percent) => {
+      setStageProgress(0, extractionEnd, percent)
+    })
+
+    let recognitionWav = extractedWav
+
+    if (denoiseMode === DENOISE_MODE.CUSTOM) {
+      const controller = new AbortController()
+      if (id) {
+        setInstanceList(id, {
+          kill: () => {
+            controller.abort()
+          }
+        })
+      }
+
+      await denoiseWavFile(extractedWav, denoisedWav, undefined, {
+        signal: controller.signal,
+        onProgress: (progress) => {
+          setStageProgress(extractionEnd, 30, progress.percent)
+        }
+      })
+      recognitionWav = denoisedWav
+    }
+
+    await runWhisperCli(
+      binary,
+      buildArgs(options, recognitionWav),
+      (progress) => {
+        setStageProgress(recognitionStart, 100, progress)
+      },
+      id
+    ).catch(async (err) => {
+      // 中途停止时清理半成品输出文件（whisper 逐段写出 txt/srt 等）
+      if (err instanceof Error && err.message.includes(SINGAL.SIGKILL))
+        await rm(`${options.outputFileWithoutExt}.${options.outputExtension}`, { force: true })
+      throw err
+    })
+  } finally {
+    await rm(extractedWav, { force: true })
+    await rm(denoisedWav, { force: true })
+  }
+}
+
 ipcMain.handle(
   'whisper:audioRecognize',
   async (_, options: AudioRecognizeOptions, id?: number): Promise<void> => {
-    const binary = getWhisperBinaryPath(options.useGPU)
-    const model = getWhisperModelPath(options.model)
-
-    if (!existsSync(binary)) throw new Error(`whisper.cpp 二进制未找到：${binary}`)
-    if (!existsSync(model)) throw new Error(`识别模型尚未下载：${model}`)
-
-    const wavOptions: CutAudioOptions = {
-      inputAudio: options.inputAudio,
-      outputAudio: join(tmpdir(), `whisper-${randomUUID()}.wav`),
-      audioCodec: AUDIO_CODEC.PCM_S16LE,
-      audioExtension: 'wav',
-      audioFrequency: 16000
-    }
-    await cutAudio(wavOptions, id)
-    await runWhisperCli(
-      binary,
-      buildArgs(options, wavOptions.outputAudio),
-      (progress) => {
-        if (id) setWorkList(id, { progress })
-      },
-      id
-    )
-      .catch(async (err) => {
-        // 中途停止时清理半成品输出文件（whisper 逐段写出 txt/srt 等）
-        if (err instanceof Error && err.message.includes(SINGAL.SIGKILL))
-          await rm(`${options.outputFileWithoutExt}.${options.outputExtension}`, { force: true })
-        throw err
-      })
-      .finally(async () => {
-        await rm(wavOptions.outputAudio, { force: true })
-      })
+    await recognizeAudio(options, id)
   }
 )
 

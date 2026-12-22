@@ -10,6 +10,7 @@ import File from '@renderer/pages/Settings/Systems/File'
 import AudioTrim from '@renderer/pages/Workspace/AudioTrim'
 import AudioEdit from '@renderer/pages/Workspace/AudioEdit'
 import SpeechRecognition from '@renderer/pages/Workspace/SpeechRecognition'
+import VideoSubtitle from '@renderer/pages/Workspace/VideoSubtitle'
 import ImportModel from '@renderer/pages/Workspace/ImportModel'
 import RealtimeRecognition from '@renderer/pages/Workspace/RealtimeRecognition'
 import Home from '@renderer/pages/Home'
@@ -48,6 +49,10 @@ const router = createHashRouter([
           {
             path: 'speechRecognition',
             element: <SpeechRecognition />
+          },
+          {
+            path: 'videoSubtitle',
+            element: <VideoSubtitle />
           },
           {
             path: 'importModel',

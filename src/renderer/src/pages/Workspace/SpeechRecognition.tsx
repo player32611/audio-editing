@@ -21,6 +21,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import {
   AUDIO_FILE_EXTENSION,
+  DENOISE_MODE,
   LANGUAGE,
   WHISPER_MODEL_OUTPUT_EXTENSION,
   WHISPER_MODEL_TYPE
@@ -28,6 +29,7 @@ import {
 import { formatLanguage } from '@renderer/utils'
 import { useTools } from '@renderer/hooks'
 import type {
+  DenoiseMode,
   Language,
   WhisperModelType,
   WhisperModelOutputExtension
@@ -42,6 +44,7 @@ interface FieldType {
   model: WhisperModelType
   prompt: string
   translate: boolean
+  denoiseMode: DenoiseMode
   CPUthreads: number
   useGPU: boolean
 }
@@ -201,7 +204,7 @@ export default function SpeechRecognition(): ReactNode {
         <Form.Item<FieldType>
           name="model"
           label="识别模型"
-          initialValue="medium"
+          initialValue="turbo"
           tooltip="越大的模型识别精度更高，但识别时间更长，内存更大"
         >
           <Radio.Group>
@@ -233,6 +236,19 @@ export default function SpeechRecognition(): ReactNode {
 
         <Form.Item<FieldType> name="translate" label="翻译为英文" initialValue={false}>
           <Switch />
+        </Form.Item>
+
+        <Form.Item<FieldType>
+          name="denoiseMode"
+          label="语音增强"
+          initialValue={DENOISE_MODE.OFF}
+          tooltip="在识别前对音频降噪；自研谱减为课程实验功能，可能不适合所有录音"
+        >
+          <Radio.Group>
+            <Radio.Button value={DENOISE_MODE.OFF}>关闭</Radio.Button>
+            <Radio.Button value={DENOISE_MODE.FFMPEG}>FFmpeg 降噪</Radio.Button>
+            <Radio.Button value={DENOISE_MODE.CUSTOM}>自研降噪（实验）</Radio.Button>
+          </Radio.Group>
         </Form.Item>
 
         <Form.Item label="高级设置">
