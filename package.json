@@ -1,6 +1,6 @@
 {
   "name": "audio-editing",
-  "version": "2.3.6",
+  "version": "2.4.0",
   "description": "音视频编辑软件",
   "main": "./out/main/index.js",
   "author": "player32611",

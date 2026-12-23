@@ -259,14 +259,15 @@ export default function RealtimeRecognition(): ReactNode {
         <Form.Item label="高级设置">
           <Collapse
             size="small"
-
             items={[
               {
+                forceRender: true,
                 children: (
                   <>
                     <Form.Item<FieldType>
                       name="CPUthreads"
                       label="CPU 使用线程数"
+
                       initialValue={4}
                       required
                     >
