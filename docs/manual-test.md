@@ -23,7 +23,7 @@ npm run build:win
 
 项目上一级的 `eval-data/` 中已有：
 
-- `eval-data/clean-pcm16/3633749473030786535.wav`：公开 FLEURS 中文语音，约 5.2 秒；
+- `eval-data/clean-pcm16/14171001004525376046.wav`：公开 FLEURS 中文语音，约 5.8 秒；
 - `eval-data/video-test/input.mp4`：用该公开语音合成的测试视频；
 - `eval-data/video-test/subtitle.srt`：测试字幕。
 
